@@ -6,6 +6,7 @@ If any test in this file fails, Plumb is not safe to install.
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 from plumb import installer, paths
 from plumb.installer import replace_block, strip_block
@@ -321,3 +322,36 @@ class TestDoctor:
         (tmp_path / "skills" / "land" / "SKILL.md").unlink()
         report = installer.doctor(tmp_path)
         assert any("SKILL.md" in w for w in report.warnings)
+
+
+class TestRuleIndexPaths:
+    """The index must point at where the rules actually landed.
+
+    Regression: the paths were hardcoded to `~/.claude/plumb/rules/...`. Under
+    CLAUDE_CONFIG_DIR that is a directory the rules are not in, so every lookup
+    Claude makes from the index fails — silently, because a rule that cannot be
+    read just does not influence anything.
+    """
+
+    def test_custom_config_dir_is_reflected_in_the_index(self, tmp_path):
+        installer.install(tmp_path)
+        index = paths.memory_path(tmp_path).read_text()
+        assert str(tmp_path) in index
+        assert "~/.claude/plumb/rules" not in index
+
+    def test_every_path_in_the_index_exists_on_disk(self, tmp_path):
+        import re
+
+        installer.install(tmp_path)
+        index = paths.memory_path(tmp_path).read_text()
+        referenced = re.findall(r"`([^`]*plumb/rules/[^`]+)`", index)
+        assert referenced, "index lists no rules"
+        for ref in referenced:
+            assert Path(ref.replace("~", str(Path.home()))).is_file(), f"{ref} does not exist"
+
+    def test_default_config_dir_still_renders_as_a_tilde_path(self, monkeypatch, tmp_path):
+        # A literal home path would leak the username into a file people commit.
+        monkeypatch.setattr(Path, "home", classmethod(lambda _cls: tmp_path))
+        installer.install(tmp_path / ".claude")
+        index = (tmp_path / ".claude" / "CLAUDE.md").read_text()
+        assert "~/.claude/plumb/rules/evidence.md" in index

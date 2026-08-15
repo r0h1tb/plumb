@@ -24,11 +24,24 @@ Every goal has one. Finding it is the actual work of this step.
 | "The onboarding isn't confusing" | a first-time user completes signup without backtracking |
 | "Stop the nightly job failing" | three consecutive nightly runs green, with no retry |
 | "The API is documented" | someone unfamiliar makes a successful call using only the docs |
+| "Checkout never mis-rounds a cent" | 20k generated baskets agree exactly with decimal arithmetic |
 
 Notice what these have in common: each is a **thing that happens in the world**, not
 a thing you decide. `git diff` is never an oracle. Neither is "the code looks
-right", "tests pass", or "I implemented the feature" — those are inputs to a
-verdict, not the verdict.
+right" or "I implemented the feature" — those are inputs to a verdict, not the
+verdict.
+
+**"The tests pass" needs care, because it is sometimes exactly right.** The
+existing suite passing is *never* an oracle: it passed before you started, so it
+cannot distinguish done from not-done. But when the goal is correctness, the
+oracle often *is* a test — one you write specifically to falsify the goal, over
+inputs nobody hand-picked. The last row above is that case: the unit tests passed
+the whole time and never had a chance of catching a one-cent drift, while a
+property test over generated baskets settles it in seconds.
+
+The distinction is not "test versus not-test". It is whether the thing you are
+measuring **could have come out the other way**. A suite that was already green
+could not. A property test over inputs you did not choose could.
 
 **If you cannot name an oracle, do not start.** Say so plainly:
 

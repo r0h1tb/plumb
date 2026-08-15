@@ -160,7 +160,11 @@ def _install_memory_block(assets: Path, config_dir: Path, report: Report, dry_ru
     The block is delimited, so a user's own memory file is preserved verbatim
     around it and uninstall can excise exactly the managed region.
     """
-    block = build_index_block(assets / "rules")
+    # Render paths against the directory we are actually installing into, not a
+    # hardcoded ~/.claude — otherwise every rule link 404s under CLAUDE_CONFIG_DIR.
+    home_default = Path.home() / ".claude"
+    display_root = "~/.claude" if config_dir.resolve() == home_default.resolve() else str(config_dir)
+    block = build_index_block(assets / "rules", display_root)
     path = paths.memory_path(config_dir)
     existing = path.read_text(encoding="utf-8") if path.is_file() else ""
 

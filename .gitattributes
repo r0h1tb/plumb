@@ -6,6 +6,10 @@
 *.gif binary
 *.webp binary
 
-# Keep generated and vendored noise out of language stats and diffs.
-*.md linguist-detectable
-tests/** linguist-detectable=false
+# Language detection. Plumb is a Python tool whose *content* happens to be
+# markdown — the skills and rules outweigh the code by line count, so without
+# this GitHub labels the repository "Markdown" and it reads as a docs repo.
+src/plumb/assets/**   linguist-documentation
+docs/**               linguist-documentation
+*.md                  linguist-documentation
+tests/**              linguist-detectable=false

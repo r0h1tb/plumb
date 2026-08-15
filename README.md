@@ -7,8 +7,7 @@
 Name the one observable that proves you're done. Work until it's true. Cite what settled it.
 
 [![CI](https://github.com/r0h1tb/plumb/actions/workflows/ci.yml/badge.svg)](https://github.com/r0h1tb/plumb/actions/workflows/ci.yml)
-[![PyPI](https://img.shields.io/pypi/v/plumb-cli)](https://pypi.org/project/plumb-cli/)
-[![Python](https://img.shields.io/pypi/pyversions/plumb-cli)](https://pypi.org/project/plumb-cli/)
+[![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-10B981.svg)](LICENSE)
 [![Runtime deps](https://img.shields.io/badge/runtime%20deps-0-8B5CF6)](pyproject.toml)
 [![Typed](https://img.shields.io/badge/mypy-strict-2563EB)](pyproject.toml)
@@ -22,26 +21,36 @@ Name the one observable that proves you're done. Work until it's true. Cite what
 ## Install
 
 ```bash
-pipx install plumb-cli     # or: pip install --user plumb-cli
-plumb install
-```
-
-From source, with no packaging step at all:
-
-```bash
 git clone https://github.com/r0h1tb/plumb && cd plumb
+./install.sh --dry-run    # see every change first — writes nothing
 ./install.sh
 ```
 
-Either way it takes about a second. No account, no licence key, no binary, no
-network access, no npm packages, no MCP servers. **Python 3.10+ and nothing else.**
-
-```bash
-plumb install --dry-run   # every change, written nowhere
-plumb uninstall           # removes exactly what it added, keeps what you edited
-```
+Takes about a second. No account, no licence key, no binary, no network access,
+no npm packages, no MCP servers. **Python 3.10+ and nothing else.**
 
 Restart any running Claude Code session afterwards so the hooks load.
+
+<details>
+<summary><b>Optional: put <code>plumb</code> on your PATH</b></summary>
+
+`./install.sh` installs the assets and is all you need to use the workflows. The
+`plumb` command adds `status`, `doctor`, `build` and `uninstall`:
+
+```bash
+pipx install .        # from the checkout — or: pip install --user -e .
+
+plumb status          # what's installed, and what's drifted
+plumb doctor          # environment and posture check
+plumb uninstall       # removes exactly what it added, keeps what you edited
+```
+
+Without it, `./install.sh --uninstall` still works from the checkout.
+
+</details>
+
+> **Not on PyPI yet.** `pip install plumb-cli` will not work until the first
+> release is cut. Clone and run `./install.sh` — it needs no packaging step.
 
 ---
 

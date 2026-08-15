@@ -66,8 +66,14 @@ def parse_frontmatter(text: str) -> tuple[dict[str, str], str]:
     return meta, "\n".join(lines[end + 1 :]).lstrip("\n")
 
 
-def load_rules(rules_dir: Path) -> list[Rule]:
-    """Read every rule in ``rules_dir``, sorted by title."""
+def load_rules(rules_dir: Path, display_root: str = "~/.claude") -> list[Rule]:
+    """Read every rule in ``rules_dir``, sorted by title.
+
+    ``display_root`` is how the install directory should be written in the index
+    Claude reads. It must match where the files actually landed — a hardcoded
+    ``~/.claude`` sends every lookup to a path that does not exist whenever
+    ``CLAUDE_CONFIG_DIR`` is set.
+    """
     rules: list[Rule] = []
     if not rules_dir.is_dir():
         return rules
@@ -80,7 +86,7 @@ def load_rules(rules_dir: Path) -> list[Rule]:
                 slug=slug,
                 title=meta.get("title", slug.replace("-", " ").title()),
                 when=meta.get("when", "always"),
-                path=f"~/.claude/plumb/rules/{path.name}",
+                path=f"{display_root}/plumb/rules/{path.name}",
             )
         )
 
@@ -89,9 +95,9 @@ def load_rules(rules_dir: Path) -> list[Rule]:
     return always + conditional
 
 
-def build_index_block(rules_dir: Path) -> str:
+def build_index_block(rules_dir: Path, display_root: str = "~/.claude") -> str:
     """Render the managed ``CLAUDE.md`` block for the given rules."""
-    rules = load_rules(rules_dir)
+    rules = load_rules(rules_dir, display_root)
     if not rules:
         return f"{INDEX_HEADING}\n\n_No rules installed._"
 
