@@ -13,6 +13,12 @@ the changes that can surprise you.
 
 ### Fixed
 
+- **The ESLint checker was broken on ESLint 9.** It asked for the `compact`
+  formatter, which was removed from core in v9, so instead of findings it printed
+  an install-this-package error — on *every* edit, including files with nothing
+  wrong. Now uses `--format json`, which is stable across versions, and renders one
+  line per finding. A broken eslint config is now silent rather than shouted about
+  on every keystroke.
 - A `settings.json` that could not be parsed produced a **stack trace** instead of
   the actionable message `SettingsError` carries. `SettingsError` inherits from
   `Exception`, not `ValueError`, so it escaped the CLI's handler. `install`,
@@ -29,7 +35,11 @@ the changes that can surprise you.
 - A coverage floor of 85% (currently 91%), enforced on the canonical interpreter.
 - Tests for `paths.claude_config_dir` fail-closed behaviour, the CLI, the
   scaffolder, and every language checker — the last exercised against the real
-  `ruff` and `gofmt` binaries where they are installed.
+  `ruff`, `eslint`, `gofmt` and `rustfmt` binaries. A CI job installs all four
+  and **fails if any checker test skips**, so an unverified checker cannot look
+  like a passing one.
+- `docs/RELEASING.md`, and a release workflow that still produces a GitHub
+  release when PyPI Trusted Publishing is not yet configured.
 
 ## [0.1.0] — 2026-08-15
 

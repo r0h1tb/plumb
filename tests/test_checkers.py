@@ -129,10 +129,73 @@ class TestTypescript:
         assert registry.check_typescript(path) == ""
 
 
+@pytest.mark.skipif(not have("eslint"), reason="eslint not installed")
+class TestTypescriptWithRealEslint:
+    """Regression: ESLint 9 removed the `compact` formatter from core.
+
+    Asking for it made eslint print an install-this-package error instead of
+    findings — on every edit, including on files with nothing wrong. A hook that
+    emits noise on clean files is worse than no hook, because it trains people to
+    ignore everything hooks say.
+    """
+
+    @pytest.fixture
+    def project(self, tmp_path):
+        (tmp_path / "package.json").write_text('{"name":"t","version":"1.0.0","type":"module"}')
+        (tmp_path / "eslint.config.js").write_text(
+            'export default [{ rules: { "no-unused-vars": "error", "no-undef": "off" } }];\n'
+        )
+        return tmp_path
+
+    def test_reports_a_real_finding(self, project):
+        path = project / "bad.js"
+        path.write_text("const unused = 1;\nexport const ok = 2;\n")
+        out = registry.check_typescript(path)
+        assert "no-unused-vars" in out
+        assert "bad.js:1:" in out
+
+    def test_completely_silent_on_a_clean_file(self, project):
+        path = project / "good.js"
+        path.write_text("export const ok = 2;\n")
+        assert registry.check_typescript(path) == ""
+
+    def test_never_leaks_a_formatter_or_tooling_error(self, project):
+        for name, body in [("a.js", "const u = 1;\n"), ("b.js", "export const ok = 1;\n")]:
+            path = project / name
+            path.write_text(body)
+            out = registry.check_typescript(path)
+            assert "formatter" not in out.lower()
+            assert "npm install" not in out.lower()
+
+    def test_silent_when_the_eslint_config_is_broken(self, tmp_path):
+        # A project whose eslint setup is broken has a problem to fix; it is not
+        # something to shout about on every keystroke.
+        (tmp_path / "package.json").write_text('{"name":"t","version":"1.0.0","type":"module"}')
+        (tmp_path / "eslint.config.js").write_text("this is not valid javascript {{{\n")
+        path = tmp_path / "a.js"
+        path.write_text("const u = 1;\n")
+        assert registry.check_typescript(path) == ""
+
+
 class TestRust:
     def test_silent_outside_a_cargo_project(self, tmp_path):
         path = tmp_path / "a.rs"
         path.write_text("fn main(){}\n")
+        assert registry.check_rust(path) == ""
+
+
+@pytest.mark.skipif(not have("rustfmt"), reason="rustfmt not installed")
+class TestRustWithRealRustfmt:
+    def test_flags_unformatted_code_in_a_crate(self, tmp_path):
+        (tmp_path / "Cargo.toml").write_text('[package]\nname = "t"\nversion = "0.1.0"\n')
+        path = tmp_path / "bad.rs"
+        path.write_text("fn  main( ){let x=1;let _=x;}\n")
+        assert "rustfmt" in registry.check_rust(path)
+
+    def test_silent_on_formatted_code(self, tmp_path):
+        (tmp_path / "Cargo.toml").write_text('[package]\nname = "t"\nversion = "0.1.0"\n')
+        path = tmp_path / "ok.rs"
+        path.write_text("fn main() {\n    let x = 1;\n    let _ = x;\n}\n")
         assert registry.check_rust(path) == ""
 
 

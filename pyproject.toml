@@ -9,6 +9,8 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
+# GitHub noreply rather than a personal address: PyPI metadata is public and
+# scraped. Contact goes through the repository.
 authors = [{ name = "Rohit Behera", email = "126186063+r0h1tb@users.noreply.github.com" }]
 keywords = [
     "claude",

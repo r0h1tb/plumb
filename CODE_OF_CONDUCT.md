@@ -59,8 +59,10 @@ representative at an online or offline event.
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported to the community leaders responsible for enforcement at
-**126186063+r0h1tb@users.noreply.github.com**.
+reported to the community leaders responsible for enforcement by opening a
+[private security advisory](https://github.com/r0h1tb/plumb/security/advisories/new)
+(it is a private channel and works for conduct reports too), or by contacting
+[@r0h1tb](https://github.com/r0h1tb) directly on GitHub.
 
 All complaints will be reviewed and investigated promptly and fairly.
 

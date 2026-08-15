@@ -43,6 +43,7 @@ jobs:
             || { echo "::error::no '## [$VERSION]' section in CHANGELOG.md"; exit 1; }
 
       - run: ruff check src tests && ruff format --check src tests
+      - run: mypy
       - run: pytest tests/ -q
       - run: plumb build
 
@@ -106,12 +107,29 @@ jobs:
         with:
           name: dist
           path: dist/
-      - uses: pypa/gh-action-pypi-publish@release/v1
+
+      # Trusted Publishing needs a one-time setup on PyPI *and* an environment
+      # named `pypi` here. See docs/RELEASING.md. Without it the upload fails with
+      # an OIDC error that does not name the cause, so say it plainly up front.
+      - name: Publish
+        uses: pypa/gh-action-pypi-publish@release/v1
+
+      - name: Explain a Trusted Publishing failure
+        if: failure()
+        run: |
+          echo "::error::Upload failed. If this is the first release, check that a"
+          echo "::error::pending publisher exists on PyPI for plumb-cli with owner"
+          echo "::error::r0h1tb, repo plumb, workflow release.yml, environment pypi."
+          echo "::error::See docs/RELEASING.md."
+          exit 1
 
   github-release:
     name: GitHub release
     needs: [build, publish-pypi]
-    if: startsWith(github.ref, 'refs/tags/')
+    # `always()` so a tag still produces a GitHub release with attached artefacts
+    # when PyPI publishing was skipped or not yet configured. `build` must have
+    # succeeded — a release with no verified artefacts is worse than none.
+    if: always() && startsWith(github.ref, 'refs/tags/') && needs.build.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write

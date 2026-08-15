@@ -200,3 +200,11 @@ Scope discipline is why it stays small and auditable. Out of scope:
 
 Bugs, better prose in skills and rules, more language checkers, and better tests
 are all very welcome.
+
+---
+
+## Releasing
+
+Maintainers only — see [docs/RELEASING.md](docs/RELEASING.md). Releases are cut
+by pushing a tag; CI refuses to publish unless the tag, `__about__.__version__`
+and the changelog all agree.

@@ -13,8 +13,12 @@ Plumb is pre-1.0. Only the latest release receives fixes.
 
 **Do not open a public issue.**
 
-Use GitHub's private reporting — [Security → Report a vulnerability][advisory] —
-or email **126186063+r0h1tb@users.noreply.github.com** with `SECURITY` in the subject.
+Use GitHub's private vulnerability reporting: **[Security → Report a vulnerability][advisory]**.
+
+That channel is private, is visible only to the maintainers, and lets us open a
+draft advisory and a fix on a private fork before anything is disclosed. There is
+deliberately no published email address — it would be scraped, and it would give
+you a worse experience than the advisory flow.
 
 Please include:
 

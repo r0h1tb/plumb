@@ -12,6 +12,7 @@ Adding a language means adding one function and one row in :data:`CHECKERS`.
 
 from __future__ import annotations
 
+import json
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -53,8 +54,33 @@ def check_typescript(path: Path) -> str:
     if not cmd:
         return ""
 
-    code, out = run([*cmd, "--format", "compact", str(path)], cwd=root)
-    return f"eslint:\n{trim(out)}" if code != 0 and out.strip() else ""
+    # `--format json` rather than a named text formatter. ESLint 9 moved
+    # `compact`, `unix` and friends out of core, so asking for one makes eslint
+    # print an install-this-package error *on every edit, including clean files* —
+    # which is precisely the noise that teaches people to ignore hook output.
+    # `json` is stable across versions and lets us render one line per finding.
+    code, out = run([*cmd, "--format", "json", str(path)], cwd=root)
+    if code == 0 or not out.strip():
+        return ""
+
+    try:
+        results = json.loads(out[out.index("[") :])
+    except (ValueError, json.JSONDecodeError):
+        # Not JSON — eslint failed before it could lint (bad config, missing
+        # plugin). That is the project's problem to fix, not something to shout
+        # about on every keystroke.
+        return ""
+
+    findings = [
+        f"{Path(entry.get('filePath', path)).name}"
+        f":{message.get('line', '?')}:{message.get('column', '?')}: "
+        f"{message.get('message', '').rstrip('.')}"
+        + (f" ({message['ruleId']})" if message.get("ruleId") else "")
+        for entry in results
+        for message in entry.get("messages", [])
+        if message.get("severity", 0) >= 2
+    ]
+    return f"eslint:\n{trim(chr(10).join(findings))}" if findings else ""
 
 
 def check_go(path: Path) -> str:

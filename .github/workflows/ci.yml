@@ -254,6 +254,46 @@ jobs:
           path: dist/
           retention-days: 7
 
+  checkers:
+    name: Language checkers (real toolchains)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "stable"
+
+      - run: pip install -e ".[dev]"
+      - run: npm install -g eslint@9
+      - run: rustup component add rustfmt
+
+      - name: Every toolchain is present
+        run: |
+          for tool in ruff eslint gofmt rustfmt; do
+            command -v "$tool" >/dev/null || { echo "::error::$tool missing"; exit 1; }
+            echo "  $tool -> $(command -v "$tool")"
+          done
+
+      # The checker tests skip when a toolchain is absent, which is right for a
+      # contributor's laptop and wrong here: a silent skip in CI looks identical
+      # to a pass. This job exists so every checker is exercised against the real
+      # binary, and it fails if any test skipped.
+      - name: Checker tests run — none skipped
+        run: |
+          set -o pipefail
+          pytest tests/test_checkers.py -q -rs 2>&1 | tee /tmp/checkers.txt
+          if grep -qE '[0-9]+ skipped' /tmp/checkers.txt; then
+            echo "::error::a checker test skipped — its toolchain was not detected"
+            grep -E 'SKIPPED|skipped' /tmp/checkers.txt
+            exit 1
+          fi
+
   hooks:
     name: Hooks survive hostile input
     runs-on: ubuntu-latest

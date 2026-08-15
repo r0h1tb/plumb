@@ -257,7 +257,8 @@ make help      # everything else
 `py.typed` the wheel ships is a checked promise rather than a decorative one.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the rules that are stricter than
-usual, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how it fits together.
+usual, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how it fits together,
+and [docs/RELEASING.md](docs/RELEASING.md) for how a version ships.
 
 Security issues: [SECURITY.md](SECURITY.md) — please don't open a public issue.
 
