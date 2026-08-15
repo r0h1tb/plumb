@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Plumb installs into a user's home directory, so the install/uninstall
+        # round trip is tested on both platforms people actually run it on.
+        os: [ubuntu-latest, macos-latest]
+        python: ["3.10", "3.12", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Install
+        run: pip install -e ".[dev]"
+
+      - name: Test
+        run: pytest tests/ -q
+
+      - name: Skills compile and lint clean
+        run: plumb build
+
+      - name: Install / uninstall round trip leaves no trace
+        shell: bash
+        run: |
+          set -euo pipefail
+          CONFIG=$(mktemp -d)
+
+          # Seed the config dir with settings and memory a real user would have.
+          printf '{"model":"opus","permissions":{"defaultMode":"acceptEdits"}}\n' > "$CONFIG/settings.json"
+          printf '# My notes\n\nkeep me\n' > "$CONFIG/CLAUDE.md"
+
+          plumb install --config-dir "$CONFIG"
+          plumb install --config-dir "$CONFIG"   # idempotent
+          plumb status  --config-dir "$CONFIG"
+          plumb uninstall --config-dir "$CONFIG"
+
+          # The user's own content must survive byte-for-byte.
+          grep -q "keep me" "$CONFIG/CLAUDE.md"
+          grep -q '"model": "opus"' "$CONFIG/settings.json"
+          ! grep -q "plumb" "$CONFIG/settings.json"
+          ! grep -q "plumb:begin" "$CONFIG/CLAUDE.md"
+          [ ! -d "$CONFIG/plumb" ]
+
+      - name: install.sh works from a clean checkout
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          CONFIG=$(mktemp -d)
+          ./install.sh --config-dir "$CONFIG"
+          test -f "$CONFIG/skills/land/SKILL.md"
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ruff
+      - run: ruff check src tests
+      - run: ruff format --check src tests

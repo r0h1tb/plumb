@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "name": "land",
+  "description": "Drive a named goal to a verified finish: agree one falsifiable observable that proves it, build in rounds, and rule each acceptance criterion against recorded evidence rather than assertion. Use when the user types /land, or describes an end state they want reached without wanting to approve a task list first (\"make the onboarding not feel broken\", \"get the build under 90 seconds\"). Not for a defect in behaviour that already worked — that is /fix. Not when the work must be agreed step-by-step before any code exists — that is /plan.",
+  "argument_hint": "<the end state you want>",
+  "user_invocable": true,
+  "steps": [
+    { "id": "01-goal", "file": "steps/01-goal.md" },
+    { "id": "02-contract", "file": "steps/02-contract.md" },
+    { "id": "03-round", "file": "steps/03-round.md" },
+    { "id": "04-judge", "file": "steps/04-judge.md" },
+    { "id": "05-evidence", "file": "steps/05-evidence.md" },
+    { "id": "06-hand-back", "file": "steps/06-hand-back.md" }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "name": "plan",
+  "description": "Write an implementation plan, get it approved, then build it task by task with tests first. Use when the user types /plan, or when the work should be agreed before any code exists — a migration, a new subsystem, a refactor across modules, anything where the wrong approach is expensive to undo. Not when the approach is better discovered by building — that is /land. Not for a single defect — that is /fix.",
+  "argument_hint": "<what to build>",
+  "user_invocable": true,
+  "steps": [
+    { "id": "01-explore", "file": "steps/01-explore.md" },
+    { "id": "02-write", "file": "steps/02-write.md" },
+    { "id": "03-approve", "file": "steps/03-approve.md" },
+    { "id": "04-implement", "file": "steps/04-implement.md" },
+    { "id": "05-verify", "file": "steps/05-verify.md" }
+  ]
+}

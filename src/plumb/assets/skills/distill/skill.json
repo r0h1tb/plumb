@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "name": "distill",
+  "description": "Turn something you just worked out into a reusable skill, so the next session starts where this one ended. Use when the user types /distill, or says they want to save, capture, or reuse a workflow — and after any session where figuring out the approach cost more than doing it. With no topic given, it reviews the current session for what is worth keeping.",
+  "argument_hint": "[topic, or blank to mine this session]",
+  "user_invocable": true,
+  "steps": [
+    { "id": "01-find", "file": "steps/01-find.md" },
+    { "id": "02-shape", "file": "steps/02-shape.md" },
+    { "id": "03-test", "file": "steps/03-test.md" }
+  ]
+}

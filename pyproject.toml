@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "plumb-cli"
+version = "0.1.0"
+description = "An evidence-first toolkit for Claude Code. Oracle-driven workflows, non-blocking quality gates, exact uninstall."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Rohit Behera" }]
+keywords = ["claude-code", "agent", "skills", "hooks", "tdd", "spec-driven"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: Quality Assurance",
+]
+
+# Deliberately zero runtime dependencies. Plumb installs markdown and stdlib
+# Python into ~/.claude; anything heavier belongs in your project, not here.
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ruff>=0.6"]
+
+[project.scripts]
+plumb = "plumb.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/r0h1tb/plumb"
+Issues = "https://github.com/r0h1tb/plumb/issues"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+plumb = ["assets/**/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = "test_*.py"
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]

@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "name": "groundwork",
+  "description": "Learn this codebase's actual conventions and write them down as project rules, so future sessions start informed instead of guessing. Use when the user types /groundwork, sets Plumb up in a new project, or asks you to document the project's conventions, generate CLAUDE.md, or figure out how this codebase does things. Run it once per project, then again after the architecture genuinely changes.",
+  "argument_hint": "[subdirectory to focus on]",
+  "user_invocable": true,
+  "steps": [
+    { "id": "01-survey", "file": "steps/01-survey.md" },
+    { "id": "02-derive", "file": "steps/02-derive.md" },
+    { "id": "03-write", "file": "steps/03-write.md" }
+  ]
+}

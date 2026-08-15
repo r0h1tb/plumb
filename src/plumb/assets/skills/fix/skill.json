@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "name": "fix",
+  "description": "Fix a bug at its root cause with a failing test first, then prove the fix on the real path rather than on the unit test alone. Use when the user types /fix, or reports that something which used to work now misbehaves (\"uploads silently drop the filename\", \"the retry loop never exits\"). Not for building something new or reaching a goal — that is /land. Bails out to /plan when the cause turns out to span several components.",
+  "argument_hint": "<what is broken, and how you noticed>",
+  "user_invocable": true,
+  "steps": [
+    { "id": "01-reproduce", "file": "steps/01-reproduce.md" },
+    { "id": "02-locate", "file": "steps/02-locate.md" },
+    { "id": "03-red", "file": "steps/03-red.md" },
+    { "id": "04-fix", "file": "steps/04-fix.md" },
+    { "id": "05-prove", "file": "steps/05-prove.md" }
+  ]
+}
