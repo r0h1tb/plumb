@@ -1,0 +1,11 @@
+# Normalise line endings so a Windows/WSL contributor cannot change every file.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.gif binary
+*.webp binary
+
+# Keep generated and vendored noise out of language stats and diffs.
+*.md linguist-detectable
+tests/** linguist-detectable=false

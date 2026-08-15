@@ -18,7 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from _lib.io import context, run  # noqa: E402
+from _lib.io import context, run
 
 ARTEFACT_DIRS = ("docs/builds", "docs/plans")
 OPEN_STATUSES = ("IN PROGRESS", "PENDING APPROVAL", "APPROVED")

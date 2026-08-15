@@ -18,7 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from _lib.project import find_up, has_config, have, run, trim  # noqa: E402
+from _lib.project import find_up, has_config, have, run, trim
 
 # A file past this length is usually several files wearing a trenchcoat. Advisory.
 LONG_FILE_LINES = 600

@@ -1,0 +1,22 @@
+# Controls the sdist. Wheel contents come from [tool.setuptools.package-data].
+
+include LICENSE
+include README.md
+include CHANGELOG.md
+include CONTRIBUTING.md
+include SECURITY.md
+include CODE_OF_CONDUCT.md
+include install.sh
+include Makefile
+
+recursive-include src/plumb/assets *.md *.json *.py
+recursive-include tests *.py
+recursive-include docs *.md
+
+# Belt and braces: hooks are executed as scripts during development, so bytecode
+# accumulates next to them and must never reach a release artefact.
+global-exclude *.py[cod]
+global-exclude __pycache__
+prune **/__pycache__
+prune .venv
+prune .github

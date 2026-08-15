@@ -22,8 +22,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from _checkers.registry import check  # noqa: E402
-from _lib.io import context, run, tool_path  # noqa: E402
+from _checkers.registry import check
+from _lib.io import context, run, tool_path
 
 # Paths where a lint finding is noise: not authored by hand, or not ours.
 SKIP_PARTS = {

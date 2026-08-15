@@ -7,8 +7,8 @@ import sys
 from pathlib import Path
 
 from . import installer, paths
+from .__about__ import __version__
 from .compiler import BuildError, compile_skill, discover, write_skill
-from .installer import __version__
 from .scaffold import new_skill
 
 # Colour only when attached to a terminal — piped output stays clean.
@@ -149,10 +149,7 @@ def cmd_build(args: argparse.Namespace) -> int:
 
     for skill_dir in targets:
         try:
-            if out_dir:
-                compiled = write_skill(skill_dir, out_dir)
-            else:
-                compiled = compile_skill(skill_dir)
+            compiled = write_skill(skill_dir, out_dir) if out_dir else compile_skill(skill_dir)
         except BuildError as exc:
             print(f"  {bad('FAIL')} {skill_dir.name}: {exc}")
             failures += 1

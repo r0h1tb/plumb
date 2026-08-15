@@ -1,0 +1,42 @@
+# pre-commit install
+#
+# Mirrors the `lint` job in CI, so a red build is something you find in two
+# seconds locally rather than two minutes after pushing.
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+        exclude: \.md$
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-toml
+      - id: check-json
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: ["--maxkb=256"]
+      - id: mixed-line-ending
+        args: ["--fix=lf"]
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.14.6
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format
+
+  - repo: local
+    hooks:
+      - id: plumb-build
+        name: skills compile and lint clean
+        entry: python -m plumb.cli build
+        language: system
+        pass_filenames: false
+        files: ^src/plumb/assets/skills/
+
+      - id: pytest
+        name: tests
+        entry: python -m pytest tests/ -q
+        language: system
+        pass_filenames: false
+        files: ^(src|tests)/

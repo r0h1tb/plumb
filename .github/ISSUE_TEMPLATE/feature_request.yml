@@ -1,0 +1,62 @@
+name: Feature request
+description: Propose something Plumb should do
+labels: ["enhancement", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Plumb stays small on purpose. The best proposals name a concrete moment where the current behaviour cost you something.
+
+        Already declared out of scope in [CONTRIBUTING.md](https://github.com/r0h1tb/plumb/blob/main/CONTRIBUTING.md#what-this-project-is-not-trying-to-be): a web dashboard, team sync or accounts, telemetry, and runtime dependencies. Codex support is not ruled out but roughly doubles the surface area — make the case here before writing code.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What went wrong for you
+      description: The specific situation. Not the feature — the problem underneath it.
+      placeholder: |
+        /land reported VERIFIED on a run where the E2E layer never executed,
+        because the browser wasn't available and nothing said so.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you think should happen
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you tried or considered instead
+      description: Including "I worked around it by …" — the workaround is useful signal.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part
+      options:
+        - "a new or changed skill"
+        - "a new or changed rule"
+        - "a hook"
+        - "a language checker (new language support)"
+        - "the CLI"
+        - "the skill compiler"
+        - "docs"
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Constraints this respects
+      description: These are hard requirements. A proposal that breaks one will be declined.
+      options:
+        - label: Does not add a runtime dependency
+          required: true
+        - label: Does not require network access
+          required: true
+        - label: Does not weaken the user's permission posture
+          required: true

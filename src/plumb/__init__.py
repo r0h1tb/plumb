@@ -1,9 +1,9 @@
-"""Plumb — an evidence-first toolkit for Claude Code.
+"""Plumb — evidence-first workflows for Claude Code.
 
-Public surface is deliberately small; everything else is an implementation detail
-of the CLI.
+The public surface is deliberately small; everything else is an implementation
+detail of the CLI and may change without notice.
 """
 
-from .installer import __version__
+from .__about__ import __version__
 
 __all__ = ["__version__"]

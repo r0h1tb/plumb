@@ -96,4 +96,4 @@ def trim(output: str, max_lines: int = 12) -> str:
     if len(lines) <= max_lines:
         return "\n".join(lines)
     hidden = len(lines) - max_lines
-    return "\n".join(lines[:max_lines] + [f"… {hidden} more line(s)"])
+    return "\n".join([*lines[:max_lines], f"… {hidden} more line(s)"])

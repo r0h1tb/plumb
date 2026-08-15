@@ -23,13 +23,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import paths
+from .__about__ import __version__
 from .compiler import BuildError, compile_skill, discover
 from .manifest import MANIFEST_FILENAME, InstallManifest, classify
 from .rules import build_index_block
 from .settings import dump as dump_settings
 from .settings import install_hooks, load, merge, prune, remove_hooks
-
-__version__ = "0.1.0"
 
 
 @dataclass

@@ -1,55 +1,135 @@
 [build-system]
-requires = ["setuptools>=61.0"]
+requires = ["setuptools>=64.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "plumb-cli"
-version = "0.1.0"
-description = "An evidence-first toolkit for Claude Code. Oracle-driven workflows, non-blocking quality gates, exact uninstall."
+description = "Evidence-first workflows for Claude Code. Oracle-driven runs, non-blocking quality gates, exact uninstall."
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
-authors = [{ name = "Rohit Behera" }]
-keywords = ["claude-code", "agent", "skills", "hooks", "tdd", "spec-driven"]
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Rohit Behera", email = "126186063+r0h1tb@users.noreply.github.com" }]
+keywords = [
+    "claude",
+    "claude-code",
+    "agent",
+    "ai",
+    "skills",
+    "hooks",
+    "tdd",
+    "spec-driven-development",
+    "developer-tools",
+]
 classifiers = [
     "Development Status :: 3 - Alpha",
+    "Environment :: Console",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Software Development :: Quality Assurance",
+    "Topic :: Utilities",
+    "Typing :: Typed",
 ]
 
-# Deliberately zero runtime dependencies. Plumb installs markdown and stdlib
-# Python into ~/.claude; anything heavier belongs in your project, not here.
+# Deliberately zero runtime dependencies. Plumb copies markdown and stdlib Python
+# into ~/.claude; anything heavier belongs in your project, not in this tool.
 dependencies = []
 
+dynamic = ["version"]
+
 [project.optional-dependencies]
-dev = ["pytest>=8.0", "ruff>=0.6"]
+dev = ["pytest>=8.0", "pytest-cov>=5.0", "ruff>=0.6", "build>=1.2"]
 
 [project.scripts]
 plumb = "plumb.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/r0h1tb/plumb"
+Repository = "https://github.com/r0h1tb/plumb"
 Issues = "https://github.com/r0h1tb/plumb/issues"
+Changelog = "https://github.com/r0h1tb/plumb/blob/main/CHANGELOG.md"
+
+# -- packaging -----------------------------------------------------------
+
+[tool.setuptools.dynamic]
+version = { attr = "plumb.__about__.__version__" }
 
 [tool.setuptools]
 package-dir = { "" = "src" }
+# setuptools defaults this to true for pyproject-based metadata, which sweeps in
+# whatever happens to be sitting in the package tree — including __pycache__ from
+# a contributor's test run. Off means the package-data patterns below are the
+# complete and only answer to "what ships".
+include-package-data = false
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-plumb = ["assets/**/*"]
+# The installable assets travel inside the package so a wheel install is
+# self-contained. Enumerated by extension rather than "**/*" so a stray build
+# artefact in the tree can never end up in a release.
+plumb = [
+    "assets/**/*.md",
+    "assets/**/*.json",
+    "assets/hooks/**/*.py",
+    "py.typed",
+]
+
+[tool.setuptools.exclude-package-data]
+# Hooks are executed as scripts during development and tests, so CPython leaves
+# bytecode next to them. Without this, stale .pyc files ship in the wheel.
+plumb = ["**/__pycache__/**", "**/*.pyc"]
+
+# -- test ----------------------------------------------------------------
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = "test_*.py"
+addopts = "--strict-markers --strict-config"
+
+[tool.coverage.run]
+branch = true
+source = ["plumb"]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "if __name__ == .__main__.:",
+    "raise NotImplementedError",
+]
+
+# -- lint ----------------------------------------------------------------
 
 [tool.ruff]
 line-length = 110
 target-version = "py310"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP"]
-ignore = ["E501"]
+select = [
+    "E",    # pycodestyle
+    "F",    # pyflakes
+    "I",    # isort
+    "B",    # bugbear
+    "UP",   # pyupgrade
+    "SIM",  # flake8-simplify
+    "RUF",  # ruff-specific
+    "BLE",  # blind except — Plumb has exactly one deliberate case, and it is marked
+]
+ignore = [
+    "E501",    # line length is handled by the formatter
+    "SIM105",  # contextlib.suppress is not always clearer than try/except/pass
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Hooks put their own directory on sys.path before importing siblings, because
+# they run as standalone scripts rather than as an installed package.
+"src/plumb/assets/hooks/**" = ["E402"]
+# Tests exercise deliberately odd inputs and re-import modules by path.
+"tests/**" = ["B011", "E402"]

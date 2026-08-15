@@ -4,71 +4,234 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+# A new push to a PR makes the in-flight run irrelevant.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FORCE_COLOR: "1"
+  PYTHONUNBUFFERED: "1"
 
 jobs:
-  test:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        # Plumb installs into a user's home directory, so the install/uninstall
-        # round trip is tested on both platforms people actually run it on.
-        os: [ubuntu-latest, macos-latest]
-        python: ["3.10", "3.12", "3.13"]
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python }}
-
-      - name: Install
-        run: pip install -e ".[dev]"
-
-      - name: Test
-        run: pytest tests/ -q
-
-      - name: Skills compile and lint clean
-        run: plumb build
-
-      - name: Install / uninstall round trip leaves no trace
-        shell: bash
-        run: |
-          set -euo pipefail
-          CONFIG=$(mktemp -d)
-
-          # Seed the config dir with settings and memory a real user would have.
-          printf '{"model":"opus","permissions":{"defaultMode":"acceptEdits"}}\n' > "$CONFIG/settings.json"
-          printf '# My notes\n\nkeep me\n' > "$CONFIG/CLAUDE.md"
-
-          plumb install --config-dir "$CONFIG"
-          plumb install --config-dir "$CONFIG"   # idempotent
-          plumb status  --config-dir "$CONFIG"
-          plumb uninstall --config-dir "$CONFIG"
-
-          # The user's own content must survive byte-for-byte.
-          grep -q "keep me" "$CONFIG/CLAUDE.md"
-          grep -q '"model": "opus"' "$CONFIG/settings.json"
-          ! grep -q "plumb" "$CONFIG/settings.json"
-          ! grep -q "plumb:begin" "$CONFIG/CLAUDE.md"
-          [ ! -d "$CONFIG/plumb" ]
-
-      - name: install.sh works from a clean checkout
-        if: runner.os != 'Windows'
-        shell: bash
-        run: |
-          CONFIG=$(mktemp -d)
-          ./install.sh --config-dir "$CONFIG"
-          test -f "$CONFIG/skills/land/SKILL.md"
-
   lint:
+    name: Lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install ruff
-      - run: ruff check src tests
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - run: pip install -e ".[dev]"
+      - run: ruff check --output-format=github src tests
       - run: ruff format --check src tests
+
+  test:
+    name: Test (${{ matrix.os }}, py${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python: ["3.10", "3.11", "3.12", "3.13"]
+        # Every supported Python on Linux; only the ends of the range on macOS,
+        # since the code is stdlib-only and OS differences are what macOS adds.
+        exclude:
+          - { os: macos-latest, python: "3.11" }
+          - { os: macos-latest, python: "3.12" }
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - run: pip install -e ".[dev]"
+
+      - name: Tests
+        run: pytest tests/ -q --cov=plumb --cov-report=xml --cov-report=term-missing
+
+      - name: Skills compile and lint clean
+        run: plumb build
+
+      - name: Upload coverage
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage.xml
+          retention-days: 7
+
+  integrity:
+    name: Install / uninstall integrity
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install -e "."
+
+      # The promise the whole project rests on: a config directory that had user
+      # content in it comes back intact after install → reinstall → uninstall.
+      #
+      # CLAUDE.md is compared byte-for-byte. settings.json is compared as parsed
+      # JSON, because rewriting the file necessarily reformats it — every key and
+      # value must survive, but indentation is not preserved and never was.
+      - name: Round trip leaves user files intact
+        shell: bash
+        run: |
+          set -euo pipefail
+          CONFIG="$(mktemp -d)"
+          printf '{"model":"opus","permissions":{"defaultMode":"acceptEdits"}}\n' > "$CONFIG/settings.json"
+          printf '# My notes\n\nkeep me\n' > "$CONFIG/CLAUDE.md"
+          cp "$CONFIG/settings.json" /tmp/settings.before
+          cp "$CONFIG/CLAUDE.md"     /tmp/memory.before
+
+          plumb install   --config-dir "$CONFIG"
+          plumb install   --config-dir "$CONFIG"   # idempotent
+          plumb status    --config-dir "$CONFIG"
+          plumb doctor    --config-dir "$CONFIG" || true
+          plumb uninstall --config-dir "$CONFIG"
+
+          diff -u /tmp/memory.before "$CONFIG/CLAUDE.md"
+
+          python - "$CONFIG/settings.json" <<'PY'
+          import json, sys
+          before = json.load(open("/tmp/settings.before"))
+          after = json.load(open(sys.argv[1]))
+          if before != after:
+              sys.exit(f"settings.json changed\n  before: {before}\n  after:  {after}")
+          if list(before) != list(after):
+              sys.exit("settings.json key order changed")
+          print("settings.json preserved")
+          PY
+
+          test ! -d "$CONFIG/plumb"
+          test ! -d "$CONFIG/skills/land"
+          test ! -f "$CONFIG/.plumb-manifest.json"
+          echo "round trip clean"
+
+      - name: Uninstall keeps a file the user edited
+        shell: bash
+        run: |
+          set -euo pipefail
+          CONFIG="$(mktemp -d)"
+          plumb install --config-dir "$CONFIG"
+          echo "# my own version" > "$CONFIG/plumb/rules/evidence.md"
+          plumb uninstall --config-dir "$CONFIG"
+          grep -q "my own version" "$CONFIG/plumb/rules/evidence.md"
+          echo "edited file preserved"
+
+      - name: Install never weakens the permission posture
+        shell: bash
+        run: |
+          set -euo pipefail
+          CONFIG="$(mktemp -d)"
+          plumb install --config-dir "$CONFIG"
+          ! grep -q "bypassPermissions" "$CONFIG/settings.json"
+          echo "no bypassPermissions"
+
+      - name: Bootstrap script works on a bare checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          CONFIG="$(mktemp -d)"
+          ./install.sh --dry-run --config-dir "$CONFIG"
+          test -z "$(find "$CONFIG" -type f)"   # dry run wrote nothing
+          ./install.sh --config-dir "$CONFIG"
+          test -f "$CONFIG/skills/land/SKILL.md"
+
+  package:
+    name: Package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install build twine
+      - run: python -m build
+
+      - name: Metadata is valid
+        run: twine check --strict dist/*
+
+      - name: No bytecode or build artefacts in the distribution
+        run: |
+          python - <<'PY'
+          import glob, sys, tarfile, zipfile
+
+          bad = []
+          wheel = glob.glob("dist/*.whl")[0]
+          bad += [n for n in zipfile.ZipFile(wheel).namelist() if ".pyc" in n or "__pycache__" in n]
+          sdist = glob.glob("dist/*.tar.gz")[0]
+          bad += [n for n in tarfile.open(sdist).getnames() if ".pyc" in n or "__pycache__" in n]
+
+          if bad:
+              sys.exit("bytecode in distribution:\n  " + "\n  ".join(bad))
+          print("distribution clean")
+          PY
+
+      - name: Assets survive a wheel install
+        run: |
+          set -euo pipefail
+          python -m venv /tmp/fresh
+          /tmp/fresh/bin/pip install --quiet dist/*.whl
+          /tmp/fresh/bin/plumb --version
+          CONFIG="$(mktemp -d)"
+          /tmp/fresh/bin/plumb install --config-dir "$CONFIG"
+          test -f "$CONFIG/skills/land/SKILL.md"
+          test -f "$CONFIG/plumb/hooks/quality_gate.py"
+          test -f "$CONFIG/plumb/rules/evidence.md"
+          echo "wheel is self-contained"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          retention-days: 7
+
+  hooks:
+    name: Hooks survive hostile input
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # A hook that crashes degrades the session it was meant to help, so the
+      # contract is exit 0 on anything — including input that is not JSON at all.
+      - name: Every hook exits 0 on junk
+        run: |
+          set -euo pipefail
+          for hook in src/plumb/assets/hooks/*.py; do
+            for payload in '' '{}' 'not json' '{"tool_input":null}' '[]' '{"tool_input":{"file_path":"/nonexistent"}}'; do
+              out="$(printf '%s' "$payload" | python3 "$hook")" || {
+                echo "FAIL: $hook exited non-zero on: $payload"; exit 1;
+              }
+              if [ -n "$out" ]; then
+                printf '%s' "$out" | python3 -c 'import json,sys; json.load(sys.stdin)' || {
+                  echo "FAIL: $hook emitted invalid JSON on: $payload"; exit 1;
+                }
+              fi
+            done
+          done
+          echo "all hooks survived"

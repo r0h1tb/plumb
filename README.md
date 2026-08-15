@@ -6,48 +6,73 @@
 
 Name the one observable that proves you're done. Work until it's true. Cite what settled it.
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-10B981.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-139%20passing-3B82F6)](tests/)
-[![Dependencies](https://img.shields.io/badge/runtime%20deps-0-8B5CF6)](pyproject.toml)
+[![CI](https://github.com/r0h1tb/plumb/actions/workflows/ci.yml/badge.svg)](https://github.com/r0h1tb/plumb/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/plumb-cli)](https://pypi.org/project/plumb-cli/)
+[![Python](https://img.shields.io/pypi/pyversions/plumb-cli)](https://pypi.org/project/plumb-cli/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-10B981.svg)](LICENSE)
+[![Runtime deps](https://img.shields.io/badge/runtime%20deps-0-8B5CF6)](pyproject.toml)
+
+[Install](#install) · [Why](#the-idea) · [Safety](#what-plumb-will-not-do-to-your-machine) · [Architecture](docs/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md)
 
 </div>
 
 ---
+
+## Install
+
+```bash
+pipx install plumb-cli     # or: pip install --user plumb-cli
+plumb install
+```
+
+From source, with no packaging step at all:
 
 ```bash
 git clone https://github.com/r0h1tb/plumb && cd plumb
 ./install.sh
 ```
 
-Installs into `~/.claude` in about a second. No account, no licence key, no binary,
-no network access, no npm packages, no MCP servers. Python 3.10+ and nothing else.
+Either way it takes about a second. No account, no licence key, no binary, no
+network access, no npm packages, no MCP servers. **Python 3.10+ and nothing else.**
 
 ```bash
-plumb uninstall     # removes exactly what it added, and nothing you edited
+plumb install --dry-run   # every change, written nowhere
+plumb uninstall           # removes exactly what it added, keeps what you edited
 ```
+
+Restart any running Claude Code session afterwards so the hooks load.
 
 ---
 
 ## What you get
-
-Five commands, six rules, three hooks, one review agent.
 
 | Command | For |
 |---|---|
 | **`/land`** | An end state you want reached, route discovered while building |
 | **`/plan`** | Work that must be agreed step-by-step before any code exists |
 | **`/fix`** | Something that used to work and now doesn't |
-| **`/groundwork`** | Teaching Plumb your project's actual conventions (run once per repo) |
+| **`/groundwork`** | Teaching Plumb your project's conventions (run once per repo) |
 | **`/distill`** | Turning what this session figured out into a reusable skill |
+
+Plus six rules that load on demand, four hooks that inform rather than block, and
+a diff-review subagent.
+
+```bash
+cd your-project
+claude
+> /groundwork                                      # once per repo
+> /land "search results under 200ms at p95"
+> /fix  "uploads drop the filename over 8MB"
+```
 
 ---
 
 ## The idea
 
-Agents are good at producing work and bad at knowing whether it's finished. Ask one
-if the feature is done and it will say yes, sincerely, having verified nothing. Not
-because it's lying — because "done" was never defined, so the only available answer
-is a feeling.
+Agents are good at producing work and bad at knowing whether it's finished. Ask
+one if the feature is done and it will say yes, sincerely, having verified
+nothing. Not because it's lying — because "done" was never defined, so the only
+available answer is a feeling.
 
 Plumb makes "done" a thing you can check.
 
@@ -80,12 +105,12 @@ Each run keeps a ledger. Verdicts reference it by ID.
 | E3 | Read `api/routes.py:88` | endpoint already normalises the payload |
 ```
 
-*"The tests pass"* is a claim. *`E1`* is a result. A verdict with no citation isn't
-a verdict — the criterion is marked FAIL and you go get the evidence.
+*"The tests pass"* is a claim. *`E1`* is a result. A verdict with no citation
+isn't a verdict — the criterion is marked FAIL and you go get the evidence.
 
 Insufficient evidence is a fail, not an "unknown". Conditions are part of the
-evidence: `p95 = 41ms` is not a measurement, `p95 = 41ms, warm cache, 500 requests,
-20 concurrent` is.
+evidence: `p95 = 41ms` is not a measurement; `p95 = 41ms, warm cache, 500
+requests, 20 concurrent` is.
 
 ### 3. Every run names its misfire
 
@@ -117,28 +142,34 @@ successes is not a report, it's a pitch.
 ## What Plumb will not do to your machine
 
 This is the part most agent toolkits get wrong, so it's worth being specific.
+Each row is enforced by a test and by a CI job.
 
 | | |
 |---|---|
-| ❌ **Never sets `bypassPermissions`** | Your permission mode is yours. A test asserts this, and `plumb doctor` warns if anything else sets it. |
-| ❌ **Never overwrites a setting you chose** | Merge is additive. A key you already set is reported, not "corrected". |
+| ❌ **Never sets `bypassPermissions`** | Your permission mode is yours. `plumb doctor` warns if anything *else* set it. |
+| ❌ **Never overwrites a setting you chose** | The merge is additive. A key you already set is reported, not "corrected". |
 | ❌ **Never deletes a file you edited** | Every installed file is hashed. Uninstall removes hash-matching files and keeps the rest. |
-| ❌ **Never touches your `CLAUDE.md` prose** | Plumb's index lives inside `<!-- plumb:begin -->` markers. Everything outside is yours. |
-| ❌ **No network, no telemetry, no account** | Install is a pure local file copy. Nothing phones home because there's nowhere to phone. |
+| ❌ **Never touches your `CLAUDE.md` prose** | Plumb's index lives inside `<!-- plumb:begin -->` markers. Everything outside is preserved byte-for-byte. |
+| ❌ **No network, no telemetry, no account** | Install is a local file copy. Nothing phones home because there's nowhere to phone. |
 | ❌ **No runtime dependencies** | Standard library only. Nothing to audit, nothing to update, no supply chain. |
 
+CI proves the round trip on every push: a config directory with real user content
+goes through install → reinstall → uninstall and comes back with `CLAUDE.md`
+byte-identical and every `settings.json` key, value and top-level order intact.
+(The JSON is re-serialised at indent 2, so its *formatting* is not preserved —
+rewriting a JSON file necessarily reformats it.)
+
 ```bash
-plumb install --dry-run   # see every change before any of it happens
-plumb status              # what's installed, and what's drifted
-plumb doctor              # diagnose the environment and the install
+plumb status    # what's installed, and what's drifted
+plumb doctor    # environment and posture check
 ```
 
 ---
 
 ## Rules load on demand, not on every turn
 
-Most toolkits ship "standards" by pasting all of them into always-on context. Twelve
-languages you don't use, billed on every single turn.
+Most toolkits ship "standards" by pasting all of them into always-on context.
+Twelve languages you don't use, billed on every single turn.
 
 Plumb writes them to disk and puts a *table* in `CLAUDE.md`:
 
@@ -151,17 +182,16 @@ Plumb writes them to disk and puts a *table* in `CLAUDE.md`:
 | `~/.claude/plumb/rules/debugging.md`  | tracking down why something behaves unexpectedly |
 ```
 
-The table costs a few hundred tokens. The rules cost nothing until they're relevant.
+The table costs a few hundred tokens. The rules cost nothing until they're
+relevant.
 
 The rules themselves only say things that aren't guessable — no "write meaningful
-variable names". If a competent developer would get it right without being told, it
-isn't in there.
+variable names". If a competent developer would get it right without being told,
+it isn't in there.
 
 ---
 
 ## Hooks that inform rather than block
-
-Three hooks. **None of them blocks an edit.**
 
 | Hook | When | Does |
 |---|---|---|
@@ -170,9 +200,14 @@ Three hooks. **None of them blocks an edit.**
 | `stop_guard` | on Stop | Holds the session open while a run is mid-contract. Once per artefact; stop twice in a minute to override |
 | `session_context` | on SessionStart | After a compact, points at the in-flight run instead of restarting it |
 
-Blocking gates get routed around, and a gate that fires on the wrong thing teaches
-everyone to ignore gate output — including the finding that mattered. Detection
-before execution is what keeps the signal worth reading: no ruff config, no ruff.
+**None of them blocks an edit.** Blocking gates get routed around, and a gate that
+fires on the wrong thing teaches everyone to ignore gate output — including the
+finding that mattered. Detection before execution is what keeps the signal worth
+reading: no ruff config, no ruff.
+
+Hooks also never raise. A crash would degrade the session it was meant to help,
+so `_lib/io.run` swallows everything and CI feeds every hook six kinds of junk
+input to prove it.
 
 ---
 
@@ -191,16 +226,14 @@ land/
 ```
 
 ```bash
-plumb build                    # compile and lint every skill
+plumb build                      # compile and lint every skill
 plumb build --out ~/.claude/skills
-plumb new my-skill             # scaffold one that builds clean immediately
+plumb new my-skill               # scaffold one that builds clean immediately
 ```
 
 Frontmatter lives in `skill.json`, not in the markdown — so the compiler can
-actually validate it. A blown description budget or a missing trigger phrase is a
-build failure, not a skill that silently never loads.
-
-The linter catches the mistakes that don't announce themselves:
+actually validate it. A blown description budget is a build failure, not a skill
+that silently never loads:
 
 ```
   WARN land           3870 words  cc8ccc1e3375a80b
@@ -209,38 +242,19 @@ The linter catches the mistakes that don't announce themselves:
 
 ---
 
-## Getting started
-
-```bash
-./install.sh                   # installs into ~/.claude
-
-cd your-project
-claude
-> /groundwork                  # once per repo — learns your conventions
-
-> /land "search results in under 200ms at p95"
-> /plan "migrate sessions to bearer tokens"
-> /fix  "uploads drop the filename over 8MB"
-```
-
-Restart any running Claude Code session after installing so the hooks load.
-
----
-
 ## Development
 
 ```bash
-python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
-.venv/bin/python -m pytest tests/ -q     # 139 tests, ~1s
-.venv/bin/python -m plumb.cli build      # compile + lint the skills
+make setup     # venv + editable install with dev extras
+make check     # lint, tests, skill build — exactly what CI runs
+make roundtrip # prove install/uninstall leaves a config dir intact
+make help      # everything else
 ```
 
-Contributions welcome. Two things to know:
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the rules that are stricter than
+usual, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how it fits together.
 
-- **Rules must be non-obvious.** If a competent developer would guess it, it
-  doesn't go in.
-- **Hooks must stay silent when they have nothing to say**, and must never raise —
-  `_lib/io.run` swallows everything on purpose, and there's a test for it.
+Security issues: [SECURITY.md](SECURITY.md) — please don't open a public issue.
 
 ---
 
@@ -248,10 +262,10 @@ Contributions welcome. Two things to know:
 
 [pilot-shell](https://github.com/maxritter/pilot-shell) is a well-engineered
 commercial product in this space ($14/mo, source-available under a proprietary
-licence, roughly half the repo encrypted). Reading it is what prompted this. Plumb
-shares some vocabulary with it — goal-and-loop, an oracle criterion, fragment-built
-skills — and no code or text: everything here is written from scratch, MIT, and
-diverges on the things that matter most.
+licence, roughly half the repo encrypted). Reading it is what prompted this.
+Plumb shares some vocabulary with it — goal-and-loop, an oracle criterion,
+fragment-built skills — and no code or text: everything here is written from
+scratch, MIT, and diverges on the things that matter most.
 
 | | pilot-shell | Plumb |
 |---|---|---|
@@ -261,12 +275,12 @@ diverges on the things that matter most.
 | Runtime deps | Homebrew, npm globals, Bun, 7 MCP servers, a compiled binary | None |
 | Evidence | Prose reports | A cited ledger; uncited verdicts fail |
 | Uninstall | Manifest-based | Manifest **+ per-file hashes** — won't delete your edits |
-| Skill size | ~85k words | ~10.5k words |
+| Skill size | ~85k words | ~10k words |
 
 If you want the full commercial product — a web console, team sync, a bot, Codex
 support — buy theirs; it's good, and it does things this doesn't. If you want
-something small, free, auditable, and that doesn't disable your permission prompts,
-this is that.
+something small, free, auditable, and that doesn't disable your permission
+prompts, this is that.
 
 ---
 

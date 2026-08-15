@@ -18,9 +18,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from _lib.io import context, run, tool_path  # noqa: E402
-from _lib.project import find_root  # noqa: E402
-from _lib.state import seen  # noqa: E402
+from _lib.io import context, run, tool_path
+from _lib.project import find_root
+from _lib.state import seen
 
 # suffix -> the filenames that would count as this module's test
 TEST_PATTERNS: dict[str, tuple[str, ...]] = {

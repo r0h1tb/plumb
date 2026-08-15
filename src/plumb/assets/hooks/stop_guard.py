@@ -24,8 +24,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from _lib.io import block, run  # noqa: E402
-from _lib.state import recent, seen  # noqa: E402
+from _lib.io import block, run
+from _lib.state import recent, seen
 
 ARTEFACT_DIRS = ("docs/builds", "docs/plans")
 OPEN_STATUSES = ("IN PROGRESS", "PENDING APPROVAL", "APPROVED")

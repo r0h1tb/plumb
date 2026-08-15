@@ -1,0 +1,12 @@
+# Every change gets a review from the maintainer.
+*                               @r0h1tb
+
+# Paths where a mistake is expensive: these write into a user's home directory,
+# execute on their machine, or define what "safe to install" means.
+/src/plumb/installer.py         @r0h1tb
+/src/plumb/settings.py          @r0h1tb
+/src/plumb/manifest.py          @r0h1tb
+/src/plumb/assets/hooks/        @r0h1tb
+/tests/test_installer.py        @r0h1tb
+/SECURITY.md                    @r0h1tb
+/.github/workflows/             @r0h1tb
