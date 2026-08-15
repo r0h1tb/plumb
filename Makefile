@@ -4,6 +4,11 @@
 
 .DEFAULT_GOAL := help
 PY ?= $(shell [ -x .venv/bin/python ] && echo .venv/bin/python || echo python3)
+# Absolute path to the same interpreter, for the one target that has to `cd`.
+# Asking Python for sys.executable is the only form that works for both a
+# relative venv path and a bare `python3` resolved from PATH — `abspath` on the
+# latter yields $(CURDIR)/python3, which does not exist.
+PY_ABS := $(shell "$(PY)" -c 'import sys; print(sys.executable)' 2>/dev/null || echo "$(PY)")
 
 .PHONY: help
 help: ## Show this help
@@ -31,7 +36,7 @@ types: ## Strict type check (package, then the hook tree separately)
 	@# Hooks are not importable as plumb.assets.hooks.*, so they are checked from
 	@# inside their own directory — the same way they resolve imports at runtime.
 	@# Quoted throughout: a checkout path containing spaces is not exotic.
-	cd src/plumb/assets/hooks && MYPYPATH=. "$(abspath $(PY))" -m mypy . \
+	cd src/plumb/assets/hooks && MYPYPATH=. "$(PY_ABS)" -m mypy . \
 		--ignore-missing-imports --explicit-package-bases --namespace-packages
 
 .PHONY: fmt

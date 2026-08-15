@@ -181,6 +181,19 @@ jobs:
           ! grep -q "bypassPermissions" "$CONFIG/settings.json"
           echo "no bypassPermissions"
 
+      # CI runs the underlying commands directly, so a broken Makefile would go
+      # unnoticed until a contributor hit it. This is the target contributors are
+      # told to run, exercised without a .venv present — the case that differs.
+      - name: "`make check` works on a bare checkout"
+        shell: bash
+        run: |
+          pip install -e ".[dev]"
+          make check
+
+      - name: "`make roundtrip` proves the install guarantee"
+        shell: bash
+        run: make roundtrip
+
       - name: Bootstrap script works on a bare checkout
         shell: bash
         run: |
