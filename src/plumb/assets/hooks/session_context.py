@@ -18,7 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from _lib.io import context, run
+from _lib.io import Event, Response, context, run
 
 ARTEFACT_DIRS = ("docs/builds", "docs/plans")
 OPEN_STATUSES = ("IN PROGRESS", "PENDING APPROVAL", "APPROVED")
@@ -61,7 +61,7 @@ def newest_open_artefact(cwd: Path) -> tuple[Path, str, str] | None:
     return best[1], best[2], best[3]
 
 
-def handler(event: dict) -> dict | None:
+def handler(event: Event) -> Response | None:
     cwd = Path(event.get("cwd") or Path.cwd())
     found = newest_open_artefact(cwd)
     if found is None:

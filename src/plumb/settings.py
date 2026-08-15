@@ -15,6 +15,7 @@ contains :data:`HOOK_MARKER`, which is how uninstall finds ours among yours.
 
 from __future__ import annotations
 
+import copy
 import json
 from pathlib import Path
 from typing import Any
@@ -101,14 +102,14 @@ def merge(
 
 def prune(data: dict[str, Any], key_paths: list[list[str]]) -> dict[str, Any]:
     """Remove the given key paths, dropping containers that become empty."""
-    result = json.loads(json.dumps(data))  # cheap deep copy; settings are small
+    result = copy.deepcopy(data)
 
     for key_path in key_paths:
-        node = result
+        node: Any = result
         parents: list[tuple[dict[str, Any], str]] = []
         for key in key_path[:-1]:
             if not isinstance(node, dict) or key not in node:
-                node = None  # type: ignore[assignment]
+                node = None
                 break
             parents.append((node, key))
             node = node[key]
@@ -134,20 +135,20 @@ def install_hooks(current: dict[str, Any], hook_spec: dict[str, list[dict[str, A
     copy — identity is the presence of :data:`HOOK_MARKER` in a command string.
     User-authored groups in the same event are preserved and stay first.
     """
-    result = json.loads(json.dumps(current))
-    hooks = result.setdefault("hooks", {})
+    result = copy.deepcopy(current)
+    hooks: dict[str, list[Any]] = result.setdefault("hooks", {})
 
     for event, groups in hook_spec.items():
         existing = hooks.get(event, [])
         user_groups = [g for g in existing if not _is_plumb_group(g)]
-        hooks[event] = user_groups + json.loads(json.dumps(groups))
+        hooks[event] = user_groups + copy.deepcopy(groups)
 
     return result
 
 
 def remove_hooks(current: dict[str, Any]) -> tuple[dict[str, Any], int]:
     """Strip every Plumb hook group. Returns ``(settings, removed_count)``."""
-    result = json.loads(json.dumps(current))
+    result = copy.deepcopy(current)
     hooks = result.get("hooks")
     if not isinstance(hooks, dict):
         return result, 0

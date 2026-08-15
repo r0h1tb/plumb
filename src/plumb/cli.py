@@ -10,6 +10,7 @@ from . import installer, paths
 from .__about__ import __version__
 from .compiler import BuildError, compile_skill, discover, write_skill
 from .scaffold import new_skill
+from .settings import SettingsError
 
 # Colour only when attached to a terminal — piped output stays clean.
 _TTY = sys.stdout.isatty()
@@ -237,7 +238,14 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         return int(args.func(args) or 0)
-    except (ValueError, BuildError) as exc:
+    except (ValueError, BuildError, SettingsError) as exc:
+        # These three all carry a message written for the person reading it.
+        # Letting one escape replaces that message with a stack trace, which is
+        # strictly less useful than the exception was designed to be.
+        #
+        # Flush first: stderr is unbuffered and stdout is not, so without this the
+        # error surfaces above the output it refers to.
+        sys.stdout.flush()
         print(bad(f"error: {exc}"), file=sys.stderr)
         return 2
     except KeyboardInterrupt:

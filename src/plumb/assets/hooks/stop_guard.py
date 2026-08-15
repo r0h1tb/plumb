@@ -24,7 +24,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from _lib.io import block, run
+from _lib.io import Event, Response, block, run
 from _lib.state import recent, seen
 
 ARTEFACT_DIRS = ("docs/builds", "docs/plans")
@@ -60,7 +60,7 @@ def open_artefacts(cwd: Path) -> list[tuple[Path, str]]:
     return found
 
 
-def handler(event: dict) -> dict | None:
+def handler(event: Event) -> Response | None:
     session = str(event.get("session_id", ""))
     cwd = Path(event.get("cwd") or Path.cwd())
 

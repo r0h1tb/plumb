@@ -34,6 +34,32 @@ jobs:
       - run: ruff check --output-format=github src tests
       - run: ruff format --check src tests
 
+  types:
+    name: Types
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - run: pip install -e ".[dev]"
+
+      # The package advertises `Typing :: Typed` and ships py.typed. Strict mode
+      # is what makes that promise true rather than decorative.
+      - name: Package (strict)
+        run: mypy
+
+      # Hooks are package *data*: they run as standalone scripts and resolve
+      # imports from their own directory, so they are checked from inside it.
+      - name: Hook tree
+        working-directory: src/plumb/assets/hooks
+        env:
+          MYPYPATH: .
+        run: mypy . --ignore-missing-imports --explicit-package-bases --namespace-packages
+
   test:
     name: Test (${{ matrix.os }}, py${{ matrix.python }})
     runs-on: ${{ matrix.os }}
@@ -59,7 +85,14 @@ jobs:
       - run: pip install -e ".[dev]"
 
       - name: Tests
-        run: pytest tests/ -q --cov=plumb --cov-report=xml --cov-report=term-missing
+        # The coverage floor lives in pyproject (fail_under). Enforced on the
+        # canonical interpreter only — older Pythons skip version-gated branches.
+        run: |
+          if [ "${{ matrix.os }}-${{ matrix.python }}" = "ubuntu-latest-3.12" ]; then
+            pytest tests/ -q --cov=plumb --cov-report=xml --cov-report=term-missing
+          else
+            pytest tests/ -q --cov=plumb --cov-report=term-missing --cov-fail-under=0
+          fi
 
       - name: Skills compile and lint clean
         run: plumb build

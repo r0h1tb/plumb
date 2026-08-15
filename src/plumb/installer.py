@@ -25,7 +25,7 @@ from pathlib import Path
 from . import paths
 from .__about__ import __version__
 from .compiler import BuildError, compile_skill, discover
-from .manifest import MANIFEST_FILENAME, InstallManifest, classify
+from .manifest import MANIFEST_FILENAME, FileState, InstallManifest, classify
 from .rules import build_index_block
 from .settings import dump as dump_settings
 from .settings import install_hooks, load, merge, prune, remove_hooks
@@ -315,7 +315,7 @@ def _prune_empty_dirs(config_dir: Path) -> None:
 # -- status --------------------------------------------------------------
 
 
-def status(config_dir: Path) -> tuple[InstallManifest | None, list]:
+def status(config_dir: Path) -> tuple[InstallManifest | None, list[FileState]]:
     manifest = InstallManifest.load(config_dir)
     if manifest is None:
         return None, []

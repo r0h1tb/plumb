@@ -23,7 +23,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _checkers.registry import check
-from _lib.io import context, run, tool_path
+from _lib.io import Event, Response, context, run, tool_path
 
 # Paths where a lint finding is noise: not authored by hand, or not ours.
 SKIP_PARTS = {
@@ -50,7 +50,7 @@ def should_skip(path: Path) -> bool:
     return path.name.endswith((".min.js", ".lock", ".map"))
 
 
-def handler(event: dict) -> dict | None:
+def handler(event: Event) -> Response | None:
     raw = tool_path(event)
     if not raw:
         return None

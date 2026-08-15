@@ -11,6 +11,7 @@ Name the one observable that proves you're done. Work until it's true. Cite what
 [![Python](https://img.shields.io/pypi/pyversions/plumb-cli)](https://pypi.org/project/plumb-cli/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-10B981.svg)](LICENSE)
 [![Runtime deps](https://img.shields.io/badge/runtime%20deps-0-8B5CF6)](pyproject.toml)
+[![Typed](https://img.shields.io/badge/mypy-strict-2563EB)](pyproject.toml)
 
 [Install](#install) · [Why](#the-idea) · [Safety](#what-plumb-will-not-do-to-your-machine) · [Architecture](docs/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md)
 
@@ -246,10 +247,14 @@ that silently never loads:
 
 ```bash
 make setup     # venv + editable install with dev extras
-make check     # lint, tests, skill build — exactly what CI runs
+make check     # lint, strict types, tests, skill build — exactly what CI runs
+make cov       # tests with the coverage floor enforced
 make roundtrip # prove install/uninstall leaves a config dir intact
 make help      # everything else
 ```
+
+230 tests, ~1s. Strict `mypy` over the package and the hook tree, so the
+`py.typed` the wheel ships is a checked promise rather than a decorative one.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the rules that are stricter than
 usual, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how it fits together.

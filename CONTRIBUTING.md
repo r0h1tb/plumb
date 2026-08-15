@@ -22,9 +22,13 @@ No `make`? Every target is one command:
 ```bash
 .venv/bin/ruff check src tests
 .venv/bin/ruff format --check src tests
+.venv/bin/mypy                        # strict; the package advertises py.typed
 .venv/bin/python -m pytest tests/ -q
 .venv/bin/python -m plumb.cli build
 ```
+
+`make cov` enforces the coverage floor. It is a floor, not a target — raise it
+when the real number moves up, never lower it to make a red build green.
 
 Testing a change against your own Claude Code install:
 
@@ -137,6 +141,9 @@ Where things go:
 | Compiler or linter | `tests/test_compiler.py` |
 | Install, uninstall, settings merge | `tests/test_installer.py` |
 | Hook behaviour | `tests/test_hooks.py` |
+| A language checker | `tests/test_checkers.py` |
+| CLI, scaffolding, path resolution | `tests/test_cli.py` |
+| What ships in a wheel | `tests/test_packaging.py` |
 
 Two conventions:
 

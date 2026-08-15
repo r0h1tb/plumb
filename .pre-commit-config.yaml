@@ -27,6 +27,13 @@ repos:
 
   - repo: local
     hooks:
+      - id: mypy
+        name: strict types
+        entry: mypy
+        language: system
+        pass_filenames: false
+        files: ^src/plumb/(?!assets/).*\.py$
+
       - id: plumb-build
         name: skills compile and lint clean
         entry: python -m plumb.cli build

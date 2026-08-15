@@ -11,6 +11,26 @@ the changes that can surprise you.
 
 ## [Unreleased]
 
+### Fixed
+
+- A `settings.json` that could not be parsed produced a **stack trace** instead of
+  the actionable message `SettingsError` carries. `SettingsError` inherits from
+  `Exception`, not `ValueError`, so it escaped the CLI's handler. `install`,
+  `uninstall` and `doctor` now all report it cleanly and exit 2, and the corrupt
+  file is still never overwritten.
+- CLI errors printed above the output they referred to, because stderr is
+  unbuffered and stdout is not. stdout is now flushed first.
+
+### Added
+
+- Strict `mypy` in CI for both the package and the hook tree, making the
+  `Typing :: Typed` classifier and the shipped `py.typed` a checked promise
+  rather than a decorative one.
+- A coverage floor of 85% (currently 91%), enforced on the canonical interpreter.
+- Tests for `paths.claude_config_dir` fail-closed behaviour, the CLI, the
+  scaffolder, and every language checker — the last exercised against the real
+  `ruff` and `gofmt` binaries where they are installed.
+
 ## [0.1.0] — 2026-08-15
 
 First public release.

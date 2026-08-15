@@ -18,12 +18,21 @@ setup: ## Create .venv and install with dev extras
 	@echo "Done. Optional: .venv/bin/pre-commit install"
 
 .PHONY: check
-check: lint test build ## Everything CI runs
+check: lint types test build ## Everything CI runs
 
 .PHONY: lint
 lint: ## ruff check + format --check
 	$(PY) -m ruff check src tests
 	$(PY) -m ruff format --check src tests
+
+.PHONY: types
+types: ## Strict type check (package, then the hook tree separately)
+	$(PY) -m mypy
+	@# Hooks are not importable as plumb.assets.hooks.*, so they are checked from
+	@# inside their own directory — the same way they resolve imports at runtime.
+	@# Quoted throughout: a checkout path containing spaces is not exotic.
+	cd src/plumb/assets/hooks && MYPYPATH=. "$(abspath $(PY))" -m mypy . \
+		--ignore-missing-imports --explicit-package-bases --namespace-packages
 
 .PHONY: fmt
 fmt: ## Fix what can be fixed automatically

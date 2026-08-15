@@ -11,14 +11,20 @@ from __future__ import annotations
 import json
 import sys
 from collections.abc import Callable
-from typing import Any
+from typing import Any, TypeAlias
+
+# The hook wire format, both directions. Claude Code sends and receives JSON
+# objects whose exact shape varies by event, so `Any` values are honest here —
+# what matters is that both ends agree it is a JSON object.
+Event: TypeAlias = dict[str, Any]
+Response: TypeAlias = dict[str, Any]
 
 # Hooks run on every matching tool call. Anything slower than this is worse than
 # the problem it solves, so checkers are expected to enforce their own timeouts.
 DEFAULT_TIMEOUT = 8.0
 
 
-def read_event() -> dict[str, Any]:
+def read_event() -> Event:
     """Parse the hook payload from stdin. Returns ``{}`` on anything unexpected."""
     try:
         raw = sys.stdin.read()
@@ -33,13 +39,13 @@ def read_event() -> dict[str, Any]:
     return data if isinstance(data, dict) else {}
 
 
-def emit(payload: dict[str, Any]) -> None:
+def emit(payload: Response) -> None:
     """Write a hook response as a single JSON line."""
     sys.stdout.write(json.dumps(payload))
     sys.stdout.flush()
 
 
-def context(event_name: str, text: str) -> dict[str, Any]:
+def context(event_name: str, text: str) -> Response:
     """Build an ``additionalContext`` response — advisory, never blocking.
 
     This is the shape Plumb uses for essentially everything. The agent sees the
@@ -53,7 +59,7 @@ def context(event_name: str, text: str) -> dict[str, Any]:
     }
 
 
-def block(reason: str) -> dict[str, Any]:
+def block(reason: str) -> Response:
     """Build a Stop-hook response that keeps the session going.
 
     Used in exactly one place — the stop guard — and only when the session is
@@ -62,7 +68,7 @@ def block(reason: str) -> dict[str, Any]:
     return {"decision": "block", "reason": reason}
 
 
-def run(handler: Callable[[dict[str, Any]], dict[str, Any] | None]) -> None:
+def run(handler: Callable[[Event], Response | None]) -> None:
     """Execute ``handler`` against the stdin event and emit whatever it returns.
 
     Swallows every exception on purpose — see the module docstring.
@@ -75,7 +81,7 @@ def run(handler: Callable[[dict[str, Any]], dict[str, Any] | None]) -> None:
         emit(result)
 
 
-def tool_path(event: dict[str, Any]) -> str:
+def tool_path(event: Event) -> str:
     """Extract the edited file path from a Write/Edit event, or ``""``."""
     tool_input = event.get("tool_input") or {}
     if not isinstance(tool_input, dict):

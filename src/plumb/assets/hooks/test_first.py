@@ -18,7 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from _lib.io import context, run, tool_path
+from _lib.io import Event, Response, context, run, tool_path
 from _lib.project import find_root
 from _lib.state import seen
 
@@ -87,7 +87,7 @@ def has_test(path: Path) -> bool:
     return False
 
 
-def handler(event: dict) -> dict | None:
+def handler(event: Event) -> Response | None:
     raw = tool_path(event)
     if not raw:
         return None
