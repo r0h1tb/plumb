@@ -93,7 +93,15 @@ jobs:
   publish-pypi:
     name: Publish to PyPI
     needs: build
-    if: startsWith(github.ref, 'refs/tags/') && !inputs.dry_run
+    # Gated on the PYPI_PUBLISH repository variable. Trusted Publishing needs a
+    # one-time setup on pypi.org that cannot be done from CI, and until it exists
+    # the upload fails with an opaque OIDC error. Defaulting the gate to false
+    # means a tag still cuts a clean, green release with installable artefacts;
+    # flip the variable to `true` once the pending publisher is registered.
+    if: |
+      startsWith(github.ref, 'refs/tags/')
+      && !inputs.dry_run
+      && vars.PYPI_PUBLISH == 'true'
     runs-on: ubuntu-latest
     environment:
       name: pypi
@@ -152,6 +160,33 @@ jobs:
           )
           print((match.group(1).strip() if match else "See CHANGELOG.md."))
           PY
+
+      # Say plainly, in the release itself, how to install it. Until the package
+      # is on PyPI the wheel attached here is the non-clone install path, and a
+      # release that does not say so leaves readers assuming there isn't one.
+      - name: Append install instructions to the notes
+        env:
+          PUBLISHED: ${{ needs.publish-pypi.result }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          {
+            echo
+            echo "## Install"
+            echo
+            if [ "$PUBLISHED" = "success" ]; then
+              echo '```bash'
+              echo "pipx install plumb-cli==$VERSION"
+              echo '```'
+            else
+              echo "Not on PyPI yet — install the attached wheel directly:"
+              echo
+              echo '```bash'
+              echo "pipx install https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/plumb_cli-${VERSION}-py3-none-any.whl"
+              echo '```'
+              echo
+              echo "Then run \`plumb install\`. Or clone and run \`./install.sh\`."
+            fi
+          } >> release-notes.md
 
       - uses: softprops/action-gh-release@v3
         with:

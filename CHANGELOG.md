@@ -11,37 +11,8 @@ the changes that can surprise you.
 
 ## [Unreleased]
 
-### Fixed
 
-- **The ESLint checker was broken on ESLint 9.** It asked for the `compact`
-  formatter, which was removed from core in v9, so instead of findings it printed
-  an install-this-package error — on *every* edit, including files with nothing
-  wrong. Now uses `--format json`, which is stable across versions, and renders one
-  line per finding. A broken eslint config is now silent rather than shouted about
-  on every keystroke.
-- A `settings.json` that could not be parsed produced a **stack trace** instead of
-  the actionable message `SettingsError` carries. `SettingsError` inherits from
-  `Exception`, not `ValueError`, so it escaped the CLI's handler. `install`,
-  `uninstall` and `doctor` now all report it cleanly and exit 2, and the corrupt
-  file is still never overwritten.
-- CLI errors printed above the output they referred to, because stderr is
-  unbuffered and stdout is not. stdout is now flushed first.
-
-### Added
-
-- Strict `mypy` in CI for both the package and the hook tree, making the
-  `Typing :: Typed` classifier and the shipped `py.typed` a checked promise
-  rather than a decorative one.
-- A coverage floor of 85% (currently 91%), enforced on the canonical interpreter.
-- Tests for `paths.claude_config_dir` fail-closed behaviour, the CLI, the
-  scaffolder, and every language checker — the last exercised against the real
-  `ruff`, `eslint`, `gofmt` and `rustfmt` binaries. A CI job installs all four
-  and **fails if any checker test skips**, so an unverified checker cannot look
-  like a passing one.
-- `docs/RELEASING.md`, and a release workflow that still produces a GitHub
-  release when PyPI Trusted Publishing is not yet configured.
-
-## [0.1.0] — 2026-08-15
+## [0.1.0] — 2026-08-16
 
 First public release.
 
@@ -52,14 +23,15 @@ First public release.
   `/groundwork` (learn a project's conventions), `/distill` (turn a session into a
   reusable skill).
 - **Evidence ledger.** Runs record a table of what was actually executed and what
-  came back. Verdicts cite it by ID; a verdict with no citation fails.
+  came back. Verdicts cite it by ID; a verdict with no citation fails, and
+  insufficient evidence is a fail rather than an "unknown".
 - **Six rules**, loaded on demand through an index table in `CLAUDE.md` rather than
   pasted into every turn.
 - **Four hooks.** `quality_gate` (runs the linter your project configured),
   `test_first` (notes a source file with no test, once per file per session),
   `stop_guard` (holds a session open while a run is mid-contract, once per
   artefact), `session_context` (re-orients after a compact). None of them blocks an
-  edit.
+  edit, and none can raise.
 - **`plumb-diff-review`** subagent for an independent read of a diff.
 - **Skill compiler.** `plumb build` assembles `skill.json` + `body.md` + `steps/`
   into a `SKILL.md`, validating frontmatter and linting for over-budget
@@ -78,6 +50,27 @@ First public release.
   though rewriting it necessarily re-serialises the formatting.
 - Edits to `CLAUDE.md` are confined to a delimited `<!-- plumb:begin -->` block.
 - No network access, no telemetry, no account, and zero runtime dependencies.
+
+### Verified
+
+Everything above is checked on every push, on Linux and macOS, across Python
+3.10–3.13:
+
+- 233 tests, 91% coverage, strict `mypy` over the package and the hook tree.
+- An install → reinstall → uninstall round trip against a config directory
+  holding real user content, asserting it comes back intact.
+- Every language checker exercised against the **real** `ruff`, `eslint`, `gofmt`
+  and `rustfmt` binaries, with the job failing if any check silently skips.
+- Every hook fed six kinds of malformed input, asserting it exits 0 and emits
+  either nothing or valid JSON.
+- The built wheel installed into a clean virtualenv and used to install Plumb.
+
+### Known gaps
+
+- **Not on PyPI.** Install the wheel attached to this release, or clone and run
+  `./install.sh`. `pip install plumb-cli` will not work until the first upload.
+- `/plan`, `/groundwork` and `/distill` compile and lint clean but have not yet
+  been exercised end to end in a real session. `/land` and `/fix` have.
 
 [Unreleased]: https://github.com/r0h1tb/plumb/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/r0h1tb/plumb/releases/tag/v0.1.0

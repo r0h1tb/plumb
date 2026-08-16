@@ -49,8 +49,21 @@ Without it, `./install.sh --uninstall` still works from the checkout.
 
 </details>
 
-> **Not on PyPI yet.** `pip install plumb-cli` will not work until the first
-> release is cut. Clone and run `./install.sh` — it needs no packaging step.
+<details>
+<summary><b>Install without cloning</b></summary>
+
+Every release attaches a built wheel, so you can install the CLI directly:
+
+```bash
+pipx install https://github.com/r0h1tb/plumb/releases/latest/download/plumb_cli-0.1.0-py3-none-any.whl
+plumb install
+```
+
+`plumb-cli` is not on PyPI yet — `pip install plumb-cli` will not work until the
+first upload. The wheel above is the same artefact that would be published, built
+and verified by the same CI job.
+
+</details>
 
 ---
 
