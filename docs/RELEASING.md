@@ -32,19 +32,29 @@ it lets the first upload create the project.
    one most often left blank by mistake — it is required here because the
    workflow declares `environment: name: pypi`.
 
-### 2. Create the GitHub environment
+### 2. The GitHub environment — already done
 
-**Settings → Environments → New environment**, named exactly **`pypi`**.
+The **`pypi`** environment exists, restricted to `v*` tags. Nothing to do, and no
+secrets live in it. That is the point of Trusted Publishing.
 
-Worth adding while you are there:
+One thing worth adding by hand, under **Settings → Environments → pypi**:
 
-- **Required reviewers: yourself.** Publishing then pauses for a click. It is
-  the last point at which a bad release can be stopped, and it costs one second.
-- **Deployment branches: protected branches / tags only.**
+- **Required reviewers: yourself.** Publishing then pauses for a click. It is the
+  last point at which a bad release can be stopped, and it costs one second.
 
-No secrets go in this environment. That is the point.
+### 3. Flip the publish gate
 
-### 3. Verify before you rely on it
+Publishing is gated on a repository variable so that a tag cuts a clean release
+before the setup above exists, instead of failing on an opaque OIDC error:
+
+```bash
+gh variable set PYPI_PUBLISH --body true
+```
+
+Until this is `true`, the `Publish to PyPI` job is skipped and the release notes
+tell readers to install the attached wheel instead.
+
+### 4. Verify before you rely on it
 
 ```bash
 gh workflow run release.yml -f dry_run=true
